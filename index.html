@@ -1,0 +1,296 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>妇女节人格小测试｜温柔风互动 H5（离线版）</title>
+<style>
+  :root{
+    --bg:#FFF8F7;
+    --rose:#E56B6F;
+    --rose-2:#FFB0B6;
+    --text:#6B2C2C;
+    --muted:#9a5d5f;
+    --card:#ffffffd9;
+    --border:#f2d4d4;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  /* 柔和背景晕染 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #ffe3e6 0%, transparent 60%),
+      radial-gradient(800px 500px at -10% 90%, #ffdfe2 0%, transparent 60%),
+      linear-gradient(180deg,#fffaf9 0%, #fff0f0 100%);
+    filter:saturate(.9);
+  }
+
+  /* 顶部进度条 */
+  .progress{position:fixed;top:12px;left:12px;right:12px;display:none;align-items:center;gap:10px;z-index:10}
+  .bar{flex:1;height:8px;background:#ffe5e7;border-radius:999px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.05)}
+  .bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rose-2),var(--rose));transition:width .35s ease}
+  .pct{min-width:42px;font-size:12px;color:var(--muted)}
+
+  /* 容器：一页一屏（原生实现，无需 Swiper） */
+  .app{height:100%;position:relative;overflow:hidden}
+  .page{position:absolute;inset:0;padding:18px;display:flex;align-items:center;justify-content:center;
+        transform:translateX(100%);opacity:0}
+  .page.active{transform:translateX(0);opacity:1;transition:transform .42s ease, opacity .42s ease}
+  .page.out-left{transform:translateX(-20%);opacity:0;transition:transform .42s ease, opacity .42s ease}
+  .page.out-right{transform:translateX(20%);opacity:0;transition:transform .42s ease, opacity .42s ease}
+
+  .card{
+    width:min(720px,100%);background:var(--card);border:1px solid var(--border);border-radius:20px;
+    box-shadow:0 10px 28px rgba(229,107,111,.12);padding:18px;
+    /* 初始淡入：如果 JS 挂了也能看到内容（保障可见性） */
+    opacity:1;transform:none;
+  }
+  h1,h2{margin:0 0 12px}
+  h1{font-size:24px;line-height:1.35;color:#813a3c}
+  h2{font-size:18px;line-height:1.5}
+
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+
+  .opts{display:flex;flex-direction:column;gap:12px;margin:14px 0 6px;padding:0}
+  .opt{
+    list-style:none;background:#fff;border:1px solid var(--border);border-radius:14px;
+    padding:12px 14px;cursor:pointer;user-select:none;
+    transition:border-color .2s, box-shadow .2s, transform .12s ease;
+  }
+  .opt:active{transform:scale(.985)}
+  .opt.selected{border-color:var(--rose);box-shadow:0 8px 20px rgba(229,107,111,.18)}
+
+  .btn{
+    align-self:center;margin-top:12px;padding:12px 18px;border:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--rose-2),var(--rose));color:#fff;font-size:16px;
+    box-shadow:0 12px 24px rgba(229,107,111,.25);cursor:pointer;
+  }
+
+  .result{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+  .badge{background:#ffe8ea;color:#7a2b2b;border-radius:999px;padding:8px 14px;font-weight:700;
+         box-shadow:0 8px 20px rgba(229,107,111,.15)}
+  .poster{
+    width:min(92%,440px);aspect-ratio:3/4;border-radius:22px;background:linear-gradient(180deg,#fff 0%,#fff2f2 100%);
+    border:1px solid #f4d6d7;margin-top:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    box-shadow:0 18px 36px rgba(229,107,111,.18);opacity:0;transform:translateY(12px);
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  .poster.show{opacity:1;transform:none}
+  .poster h3{margin:0 0 6px;color:#7f3032}
+  .poster p{margin:0 18px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- 进度条 -->
+<div class="progress" id="progress">
+  <div class="bar"><span id="bar"></span></div>
+  <div class="pct" id="pct">0%</div>
+</div>
+
+<div class="app" id="app">
+  <!-- 引导页 -->
+  <section class="page active" data-index="0">
+    <div class="card">
+      <h1>妇女节人格小测试</h1>
+      <p>用 60 秒，遇见温柔而坚定的你。每题选一个最贴近此刻心意的答案即可。</p>
+      <button class="btn" id="startBtn">开始测试</button>
+      <p class="hint">共 6 题，点击选项后会自动进入下一题</p>
+    </div>
+  </section>
+
+  <!-- Q1~Q6 -->
+  <section class="page" data-index="1">
+    <div class="card">
+      <h2>Q1. 如果今天只能带一句话出门，你会选择：</h2>
+      <ul class="opts">
+        <li class="opt" data-v="A">保持冷静，一切都搞得定。</li>
+        <li class="opt" data-v="B">今天也要对别人温柔一点。</li>
+        <li class="opt" data-v="C">好奇心是我最好的伙伴！</li>
+        <li class="opt" data-v="D">冲就完了，先做再说！</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page" data-index="2">
+    <div class="card">
+      <h2>Q2. 遇到困难时，你通常会：</h2>
+      <ul class="opts">
+        <li class="opt" data-v="A">自己默默分析，然后想办法解决</li>
+        <li class="opt" data-v="B">找朋友聊聊，互相打气</li>
+        <li class="opt" data-v="C">上网查资料，研究个彻底</li>
+        <li class="opt" data-v="D">立刻行动，边做边调整</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page" data-index="3">
+    <div class="card">
+      <h2>Q3. 你最向往的假期是：</h2>
+      <ul class="opts">
+        <li class="opt" data-v="A">安静的小木屋，读书喝茶发呆</li>
+        <li class="opt" data-v="B">和姐妹们一起海边拍美照</li>
+        <li class="opt" data-v="C">城市探索：博物馆 + 咖啡馆</li>
+        <li class="opt" data-v="D">户外冒险，徒步或刺激项目</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page" data-index="4">
+    <div class="card">
+      <h2>Q4. 如果你是一种花，你觉得自己会是：</h2>
+      <ul class="opts">
+        <li class="opt" data-v="A">白百合：安静却有力量</li>
+        <li class="opt" data-v="B">粉玫瑰：治愈又温暖</li>
+        <li class="opt" data-v="C">向日葵：热情又充满能量</li>
+        <li class="opt" data-v="D">野罂粟：不被定义</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page" data-index="5">
+    <div class="card">
+      <h2>Q5. 别人最常夸你的是什么？</h2>
+      <ul class="opts">
+        <li class="opt" data-v="A">稳重可靠</li>
+        <li class="opt" data-v="B">温柔体贴</li>
+        <li class="opt" data-v="C">聪明有主见</li>
+        <li class="opt" data-v="D">有勇气、有冲劲</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page" data-index="6">
+    <div class="card">
+      <h2>Q6. 你认为女性力量的象征是：</h2>
+      <ul class="opts">
+        <li class="opt" data-v="A">坚定</li>
+        <li class="opt" data-v="B">爱与共情</li>
+        <li class="opt" data-v="C">智慧</li>
+        <li class="opt" data-v="D">自由</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 结果页（index=7） -->
+  <section class="page" data-index="7">
+    <div class="card result">
+      <div class="badge" id="rtype">C · 智慧系女性力量</div>
+      <div class="poster" id="poster">
+        <h3 id="rtitle">你的结果：C · 智慧系女性力量</h3>
+        <p id="rdesc">你有强烈的好奇心与洞察力，喜欢学新东西，是“脑力担当”。</p>
+      </div>
+      <button class="btn" id="again">再测一次</button>
+      <p class="hint">长按保存结果页，或分享给朋友一起测～</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // 基础元素
+  const pages = Array.from(document.querySelectorAll('.page'));
+  const totalQ = 6;          // 题目数量
+  const firstQIndex = 1;     // 第一题所在的 page 索引
+  const resultIndex = 7;     // 结果页所在的 page 索引
+
+  // 进度条
+  const progress = document.getElementById('progress');
+  const bar = document.getElementById('bar');
+  const pct = document.getElementById('pct');
+  function setProgress(answered){
+    const ratio = Math.min(answered, totalQ)/totalQ;
+    bar.style.width = (ratio*100)+'%';
+    pct.textContent = Math.round(ratio*100)+'%';
+  }
+
+  // 页面切换（原生转场）
+  let cur = 0;
+  function show(i){
+    if(i === cur) return;
+    const from = pages[cur];
+    const to = pages[i];
+    if(!to) return;
+    // 离场
+    from.classList.remove('active');
+    from.classList.add(i>cur ? 'out-left' : 'out-right');
+    // 进场
+    to.classList.remove('out-left','out-right');
+    to.classList.add('active');
+    cur = i;
+
+    // 结果页淡入海报
+    if(i === resultIndex){
+      setTimeout(()=>document.getElementById('poster').classList.add('show'), 60);
+    }
+  }
+
+  // 开始按钮
+  document.getElementById('startBtn').addEventListener('click', ()=>{
+    progress.style.display = 'flex';
+    setProgress(0);
+    show(firstQIndex);
+  });
+
+  // 答题逻辑
+  const answers = {};
+  const resultMap = {
+    A:['A · 沉稳系女性力量','你像一棵大树，给周围人安全感。遇事冷静、思路清晰，是团队里的定海神针。'],
+    B:['B · 温柔系女性力量','你的力量来自共情与治愈。你让世界变得更柔软，也更有温度。'],
+    C:['C · 智慧系女性力量','你有强烈的好奇心与洞察力，喜欢学新东西，是“脑力担当”。'],
+    D:['D · 勇气系女性力量','你是行动派，拥有强大的生命力和冲劲，敢走别人没走过的路。']
+  };
+
+  // 为每一页题目绑定点击
+  for(let i=firstQIndex;i<firstQIndex+totalQ;i++){
+    const ul = pages[i].querySelector('.opts');
+    if(!ul) continue;
+    ul.addEventListener('click', (e)=>{
+      const li = e.target.closest('.opt');
+      if(!li) return;
+      // 选中态 + 轻微弹跳
+      ul.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+      li.classList.add('selected');
+      li.style.transform='scale(0.96)';
+      setTimeout(()=>{ li.style.transform='scale(1)'; }, 120);
+
+      // 记录答案
+      const qNo = i - firstQIndex + 1;
+      answers['q'+qNo] = li.dataset.v;
+      setProgress(qNo);
+
+      // 自动下一题或出结果
+      setTimeout(()=>{
+        if(i < firstQIndex + totalQ - 1){
+          show(i+1);
+        }else{
+          // 统计
+          const tally = {A:0,B:0,C:0,D:0};
+          Object.values(answers).forEach(v=>tally[v]++);
+          const result = Object.entries(tally).sort((a,b)=>b[1]-a[1])[0][0];
+          const [title, desc] = resultMap[result];
+          document.getElementById('rtype').textContent = title;
+          document.getElementById('rtitle').textContent = '你的结果：' + title;
+          document.getElementById('rdesc').textContent = desc;
+          show(resultIndex);
+
+          // 如需上报到服务器，这里写 fetch('/api/quiz/submit', {...})
+        }
+      }, 420);
+    });
+  }
+
+  // 再测一次
+  document.getElementById('again').addEventListener('click', ()=>{
+    Object.keys(answers).forEach(k=>delete answers[k]);
+    document.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+    setProgress(0);
+    show(firstQIndex);
+  });
+
+})();
+</script>
+</body>
+</html>
